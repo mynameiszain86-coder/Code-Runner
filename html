@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="ur">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CodeYard — Multi-Language Runner</title>
+<style>
+  :root{
+    --bg:#0d1117;
+    --panel:#131a24;
+    --panel2:#0f151d;
+    --border:#232d3a;
+    --text:#dbe4ee;
+    --muted:#7c8aa0;
+    --accent:#4fd1c5;
+    --accent2:#f0b429;
+    --danger:#ef5b5b;
+    --mono: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family:var(--mono);
+    min-height:100vh;
+  }
+  header{
+    padding:18px 24px;
+    border-bottom:1px solid var(--border);
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:16px;
+    flex-wrap:wrap;
+  }
+  .brand{display:flex;align-items:center;gap:10px;}
+  .brand .dot{width:12px;height:12px;border-radius:50%;background:var(--accent);box-shadow:0 0 12px var(--accent);}
+  .brand h1{font-size:16px;letter-spacing:0.06em;margin:0;text-transform:uppercase;color:var(--text);}
+  .brand span{color:var(--muted);font-size:12px;}
+
+  .tabs{display:flex;gap:6px;padding:14px 24px 0;flex-wrap:wrap;}
+  .tab{
+    padding:8px 16px;
+    background:var(--panel2);
+    border:1px solid var(--border);
+    border-bottom:none;
+    border-radius:8px 8px 0 0;
+    cursor:pointer;
+    font-size:13px;
+    color:var(--muted);
+  }
+  .tab.active{background:var(--panel);color:var(--accent);border-color:var(--accent);}
+
+  .view{display:none;padding:0 24px 24px;}
+  .view.active{display:block;}
+
+  /* --- Web view (HTML/CSS/JS) --- */
+  .web-grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:14px;
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-radius:0 8px 8px 8px;
+    padding:14px;
+  }
+  @media (max-width:900px){ .web-grid{grid-template-columns:1fr;} }
+
+  .editors{display:flex;flex-direction:column;gap:12px;}
+  .editor-box{border:1px solid var(--border);border-radius:8px;overflow:hidden;background:var(--panel2);}
+  .editor-label{
+    padding:6px 10px;font-size:11px;letter-spacing:0.08em;text-transform:uppercase;
+    color:var(--muted);border-bottom:1px solid var(--border);display:flex;justify-content:space-between;
+  }
+  .editor-label .html{color:#ff8a65;} .editor-label .css{color:#64b5f6;} .editor-label .js{color:#ffd54f;}
+  textarea{
+    width:100%;
+    background:transparent;
+    color:var(--text);
+    border:none;
+    outline:none;
+    resize:vertical;
+    font-family:var(--mono);
+    font-size:13px;
+    line-height:1.5;
+    padding:10px;
+    min-height:130px;
+  }
+  .preview-box{border:1px solid var(--border);border-radius:8px;overflow:hidden;background:#fff;display:flex;flex-direction:column;min-height:400px;}
+  .preview-head{
+    background:var(--panel2);color:var(--muted);font-size:11px;letter-spacing:.08em;text-transform:uppercase;
+    padding:6px 10px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;
+  }
+  iframe{flex:1;border:none;width:100%;background:#fff;}
+
+  .run-btn{
+    background:var(--accent);color:#04201d;border:none;border-radius:6px;
+    padding:7px 16px;font-family:var(--mono);font-weight:700;font-size:12px;cursor:pointer;
+    letter-spacing:.04em;
+  }
+  .run-btn:hover{filter:brightness(1.08);}
+  .run-btn.secondary{background:var(--accent2);color:#241a03;}
+
+  /* --- Other languages view --- */
+  .lang-panel{
+    background:var(--panel);border:1px solid var(--border);border-radius:0 8px 8px 8px;padding:16px;
+  }
+  .lang-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px;}
+  select, input[type=text], input[type=password]{
+    background:var(--panel2);color:var(--text);border:1px solid var(--border);
+    border-radius:6px;padding:8px 10px;font-family:var(--mono);font-size:12px;
+  }
+  input[type=text], input[type=password]{flex:1;min-width:220px;}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+  @media (max-width:900px){ .grid2{grid-template-columns:1fr;} }
+  .code-panel, .output-panel{border:1px solid var(--border);border-radius:8px;background:var(--panel2);overflow:hidden;}
+  .panel-head{padding:6px 10px;font-size:11px;color:var(--muted);border-bottom:1px solid var(--border);text-transform:uppercase;letter-spacing:.08em;}
+  .lang-panel textarea{min-height:340px;}
+  pre#output{
+    margin:0;padding:12px;white-space:pre-wrap;word-break:break-word;
+    font-size:13px;color:#a6f3c1;min-height:340px;max-height:400px;overflow:auto;
+  }
+  pre#output.err{color:var(--danger);}
+  .stdin-box textarea{min-height:60px;}
+  .note{
+    background:#1b2635;border:1px solid var(--border);border-left:3px solid var(--accent2);
+    padding:10px 12px;border-radius:6px;font-size:12px;color:var(--muted);margin-bottom:14px;line-height:1.6;
+  }
+  .note b{color:var(--accent2);}
+  .note code{color:var(--accent);}
+  .status{font-size:11px;color:var(--muted);margin-top:8px;}
+  footer{padding:20px 24px;color:var(--muted);font-size:11px;text-align:center;border-top:1px solid var(--border);}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="dot"></div>
+    <div>
+      <h1>CodeYard</h1>
+      <span>ek jagah — web preview + multi-language execution</span>
+    </div>
+  </div>
+</header>
+
+<div class="tabs">
+  <div class="tab active" data-view="web">HTML / CSS / JS (Live Preview)</div>
+  <div class="tab" data-view="other">Other Languages (Python, C++, Java...)</div>
+</div>
+
+<!-- ============ WEB VIEW ============ -->
+<div class="view active" id="view-web">
+  <div class="web-grid">
+    <div class="editors">
+      <div class="editor-box">
+        <div class="editor-label"><span class="html">HTML</span><span>index.html</span></div>
+        <textarea id="htmlCode">&lt;h2&gt;Hello 👋&lt;/h2&gt;
+&lt;p&gt;Yeh HTML editor hai. Yahan likho aur "Run" dabao.&lt;/p&gt;
+&lt;button id="btn"&gt;Click me&lt;/button&gt;</textarea>
+      </div>
+      <div class="editor-box">
+        <div class="editor-label"><span class="css">CSS</span><span>style.css</span></div>
+        <textarea id="cssCode">body{
+  font-family: sans-serif;
+  padding: 20px;
+  color:#222;
+}
+button{
+  padding:8px 14px;
+  border-radius:6px;
+  border:none;
+  background:#4fd1c5;
+  cursor:pointer;
+}</textarea>
+      </div>
+      <div class="editor-box">
+        <div class="editor-label"><span class="js">JS</span><span>script.js</span></div>
+        <textarea id="jsCode">document.getElementById('btn').addEventListener('click', () => {
+  alert('Button clicked!');
+});</textarea>
+      </div>
+      <button class="run-btn" onclick="runWeb()">▶ Run Preview</button>
+    </div>
+
+    <div class="preview-box">
+      <div class="preview-head"><span>Live Preview</span><span id="webStatus" style="color:var(--accent)">ready</span></div>
+      <iframe id="previewFrame"></iframe>
+    </div>
+  </div>
+</div>
+
+<!-- ============ OTHER LANGUAGES VIEW ============ -->
+<div class="view" id="view-other">
+  <div class="lang-panel">
+    <div class="note">
+      <b>API key kahan lagayen:</b> Neeche "OneCompiler API Key" wale field mein apni <code>access_token</code> paste karein.
+      Key <code>onecompiler.com → API Console</code> se free milti hai (naya account = 100 free credits).
+      Yeh key sirf is browser mein temporarily use hoti hai, kahin save nahi hoti.<br>
+      <b>Note:</b> Agar browser se seedha call CORS error de, to yeh key apne backend (Node/PHP) se call karein — server-to-server request hamesha kaam karti hai.
+    </div>
+
+    <div class="lang-row">
+      <select id="langSelect">
+        <option value="python">Python</option>
+        <option value="java">Java</option>
+        <option value="c">C</option>
+        <option value="cpp">C++</option>
+        <option value="csharp">C#</option>
+        <option value="javascript">JavaScript (Node)</option>
+        <option value="typescript">TypeScript</option>
+        <option value="php">PHP</option>
+        <option value="ruby">Ruby</option>
+        <option value="go">Go</option>
+        <option value="rust">Rust</option>
+        <option value="kotlin">Kotlin</option>
+        <option value="swift">Swift</option>
+        <option value="r">R</option>
+        <option value="bash">Bash</option>
+        <option value="sql">MySQL</option>
+      </select>
+      <input type="password" id="apiKey" placeholder="Yahan OneCompiler API access_token paste karein">
+      <button class="run-btn secondary" onclick="runOther()">▶ Run Code</button>
+    </div>
+
+    <div class="grid2">
+      <div class="code-panel">
+        <div class="panel-head">Code</div>
+        <textarea id="otherCode">print("Hello from CodeYard!")</textarea>
+        <div class="panel-head stdin-box">Stdin (input, agar chahiye)</div>
+        <textarea id="stdinBox" placeholder="Program agar input maangta hai to yahan likhein"></textarea>
+      </div>
+      <div class="output-panel">
+        <div class="panel-head">Output</div>
+        <pre id="output">// yahan result aayega</pre>
+      </div>
+    </div>
+    <div class="status" id="otherStatus"></div>
+  </div>
+</div>
+
+<footer>Ek hi file mein: live web preview (koi API nahi chahiye) + 50+ languages ke liye OneCompiler API.</footer>
+
+<script>
+  // ---------- Tabs ----------
+  document.querySelectorAll('.tab').forEach(tab=>{
+    tab.addEventListener('click', ()=>{
+      document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+      document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+      tab.classList.add('active');
+      document.getElementById('view-'+tab.dataset.view).classList.add('active');
+    });
+  });
+
+  // ---------- Web preview (HTML/CSS/JS) : purely client-side, no API needed ----------
+  function runWeb(){
+    const html = document.getElementById('htmlCode').value;
+    const css  = document.getElementById('cssCode').value;
+    const js   = document.getElementById('jsCode').value;
+    const doc = `<!DOCTYPE html><html><head><style>${css}</style></head><body>${html}
+    <script>
+      window.onerror = function(msg){ document.body.insertAdjacentHTML('beforeend','<pre style="color:red">'+msg+'</pre>'); };
+      try { ${js} } catch(e){ document.body.insertAdjacentHTML('beforeend','<pre style="color:red">'+e+'</pre>'); }
+    <\/script>
+    </body></html>`;
+    const frame = document.getElementById('previewFrame');
+    frame.srcdoc = doc;
+    document.getElementById('webStatus').textContent = 'updated ✓';
+  }
+  // run once on load
+  window.addEventListener('DOMContentLoaded', runWeb);
+
+  // ---------- Other languages via OneCompiler API ----------
+  async function runOther(){
+    const lang = document.getElementById('langSelect').value;
+    const code = document.getElementById('otherCode').value;
+    const stdin = document.getElementById('stdinBox').value;
+    const key = document.getElementById('apiKey').value.trim();
+    const out = document.getElementById('output');
+    const status = document.getElementById('otherStatus');
+
+    if(!key){
+      out.textContent = 'Pehle apna OneCompiler API key "API access_token" field mein daalein.';
+      out.className = 'err';
+      return;
+    }
+
+    out.textContent = 'Running...';
+    out.className = '';
+    status.textContent = '';
+
+    const fileExt = {
+      python:'py', java:'java', c:'c', cpp:'cpp', csharp:'cs', javascript:'js',
+      typescript:'ts', php:'php', ruby:'rb', go:'go', rust:'rs', kotlin:'kt',
+      swift:'swift', r:'r', bash:'sh', sql:'sql'
+    }[lang] || 'txt';
+
+    try{
+      const res = await fetch(`https://onecompiler.com/api/v1/run?access_token=${encodeURIComponent(key)}`, {
+        method:'POST',
+        headers:{ 'Content-Type':'application/json' },
+        body: JSON.stringify({
+          language: lang,
+          stdin: stdin,
+          files:[{ name:`main.${fileExt}`, content: code }]
+        })
+      });
+      const data = await res.json();
+      if(data.stdout){ out.textContent = data.stdout; out.className=''; }
+      else if(data.stderr){ out.textContent = data.stderr; out.className='err'; }
+      else if(data.exception){ out.textContent = data.exception; out.className='err'; }
+      else { out.textContent = JSON.stringify(data, null, 2); }
+      status.textContent = data.executionTime ? `execution time: ${data.executionTime}ms` : '';
+    } catch(err){
+      out.className='err';
+      out.textContent = 'Request fail hui: ' + err.message + '\n\nAgar yeh CORS error hai, to yeh call apne server (Node/PHP backend) se karein — browser se direct call kabhi kabhi block ho jati hai.';
+    }
+  }
+</script>
+
+</body>
+</html>
